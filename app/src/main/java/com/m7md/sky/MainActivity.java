@@ -10,7 +10,7 @@ TextView sub=new TextView(this);sub.setText("ANDROID AI ASSISTANT");sub.setTextC
 status=new TextView(this);status.setText("جاهز — كلمة التنبيه: يا الجابري");status.setTextColor(-1);status.setGravity(Gravity.CENTER);status.setPadding(12,18,12,18);status.setBackgroundColor(Color.rgb(24,34,54));root.addView(status,lp());
 btn("🎙️ الأوامر الصوتية",v->startVoice());btn("🔊 تشغيل الاستماع: يا الجابري",v->mic());btn("⏹️ إيقاف الاستماع",v->{stopService(new Intent(this,VoiceWakeService.class));status.setText("تم طلب إيقاف الاستماع.");});
 btn("📱 مشاركة الشاشة",v->{MediaProjectionManager m=(MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);startActivityForResult(m.createScreenCaptureIntent(),SCREEN);});
-btn("👆 التحكم باللمس",v->status.setText("التحكم باللمس يحتاج خدمة وصول يفعّلها المستخدم يدوياً."));
+btn("👆 تفعيل التحكم باللمس",v->{status.setText("افتح خدمات M7MD SKY وفعّل الخدمة يدوياً.");try{startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));}catch(Exception e){status.setText("تعذر فتح إعدادات إمكانية الوصول.");}});
 btn("💬 المساعد الذكي",v->status.setText("المساعد المحلي جاهز عند تشغيل llama-server في Termux."));
 preview=new ImageView(this);preview.setAdjustViewBounds(true);preview.setVisibility(android.view.View.GONE);root.addView(preview,lp());
 TextView note=new TextView(this);note.setText("الاستماع يبدأ بطلبك ويظهر بإشعار دائم. لا يحفظ التطبيق التسجيلات.");note.setTextColor(Color.LTGRAY);note.setGravity(Gravity.CENTER);note.setPadding(8,20,8,0);root.addView(note,lp());setContentView(root);
