@@ -11,7 +11,7 @@ status=new TextView(this);status.setText("جاهز — كلمة التنبيه: 
 btn("🎙️ الأوامر الصوتية",v->startVoice());btn("🔊 تشغيل الاستماع: يا الجابري",v->mic());btn("⏹️ إيقاف الاستماع",v->{stopService(new Intent(this,VoiceWakeService.class));status.setText("تم طلب إيقاف الاستماع.");});
 btn("📱 مشاركة الشاشة",v->{MediaProjectionManager m=(MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);startActivityForResult(m.createScreenCaptureIntent(),SCREEN);});
 btn("👆 التحكم باللمس",v->status.setText("التحكم باللمس يحتاج خدمة وصول يفعّلها المستخدم يدوياً."));
-btn("💬 المساعد الذكي",v->status.setText("ربط الذكاء الاصطناعي يحتاج إعداداً آمناً لمفتاح الخدمة."));
+btn("💬 المساعد الذكي",v->status.setText("المساعد المحلي جاهز عند تشغيل llama-server في Termux."));
 preview=new ImageView(this);preview.setAdjustViewBounds(true);preview.setVisibility(android.view.View.GONE);root.addView(preview,lp());
 TextView note=new TextView(this);note.setText("الاستماع يبدأ بطلبك ويظهر بإشعار دائم. لا يحفظ التطبيق التسجيلات.");note.setTextColor(Color.LTGRAY);note.setGravity(Gravity.CENTER);note.setPadding(8,20,8,0);root.addView(note,lp());setContentView(root);
 IntentFilter f=new IntentFilter(ScreenCaptureService.ACTION_CAPTURED),vf=new IntentFilter(VoiceWakeService.ACTION_STATUS);if(Build.VERSION.SDK_INT>=33){registerReceiver(capture,f,Context.RECEIVER_NOT_EXPORTED);registerReceiver(voice,vf,Context.RECEIVER_NOT_EXPORTED);}else{registerReceiver(capture,f);registerReceiver(voice,vf);}}
