@@ -11,6 +11,7 @@ import android.graphics.BitmapFactory;
 import android.widget.*;
 import java.util.ArrayList;
 
+// M7MD SKY V2: screen capture service is included in the same package.
 public class MainActivity extends Activity {
     private static final int VOICE_REQUEST = 41;
     private static final int SCREEN_REQUEST = 42;
