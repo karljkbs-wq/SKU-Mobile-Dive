@@ -241,6 +241,8 @@ public class VoiceWakeService extends Service {
             command = "BACK";
         } else if (compact.contains("ادخلكومنتات") || compact.contains("افتحالتعليقات") || compact.contains("التعليقات")) {
             command = "OPEN_COMMENTS";
+        } else if (compact.contains("انشرالتعليق") || compact.equals("انشر") || compact.equals("اضغطعلىنشر")) {
+            command = "PUBLISH_COMMENT";
         } else if (q.startsWith("اكتب ") || q.startsWith("اكتبلي ") || q.startsWith("اكتب لي ")) {
             String value = q.replaceFirst("^اكتب(?:لي| لي)?\\s*", "").trim();
             if (value.isEmpty()) { report("شنو النص اللي تريد أكتبه؟"); return true; }
@@ -253,6 +255,7 @@ public class VoiceWakeService extends Service {
         if ("NEXT_VIDEO".equals(command)) report("أنتقل للمقطع التالي.");
         else if ("BACK".equals(command)) report("رجعت للخلف.");
         else if ("OPEN_COMMENTS".equals(command)) report("أحاول أفتح التعليقات.");
+        else if ("PUBLISH_COMMENT".equals(command)) report("أحاول نشر التعليق الموجود في خانة التعليق.");
         else report("كتبت النص في خانة الكتابة إذا كانت مفتوحة. ما راح أنشره بدون أمرك.");
         return true;
     }
