@@ -225,6 +225,38 @@ public class VoiceWakeService extends Service {
         return false;
     }
 
+    private boolean handlePhoneCommand(String question) {
+        String q = question == null ? "" : question.trim().toLowerCase(new Locale("ar"));
+        String compact = q.replaceAll("[\\p{Punct}\\s\\p{M}]", "");
+        String command = null;
+        if (compact.contains("افتحتيكتوك") || compact.contains("شغّلتيكتوك") || compact.contains("شغليتيكتوك")) {
+            Intent launch = getPackageManager().getLaunchIntentForPackage("com.zhiliaoapp.musically");
+            if (launch == null) launch = getPackageManager().getLaunchIntentForPackage("com.zhiliaoapp.musically.go");
+            if (launch != null) { launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(launch); report("فتحت تيك توك."); }
+            else report("ما لكيت تطبيق تيك توك مثبت بهذا الجهاز.");
+            return true;
+        } else if (compact.contains("سكيب") || compact.contains("المقطعالتالي") || compact.contains("الفيديوالتالي")) {
+            command = "NEXT_VIDEO";
+        } else if (compact.equals("ارجع") || compact.contains("رجوع") || compact.contains("ارجعللخلف")) {
+            command = "BACK";
+        } else if (compact.contains("ادخلكومنتات") || compact.contains("افتحالتعليقات") || compact.contains("التعليقات")) {
+            command = "OPEN_COMMENTS";
+        } else if (q.startsWith("اكتب ") || q.startsWith("اكتبلي ") || q.startsWith("اكتب لي ")) {
+            String value = q.replaceFirst("^اكتب(?:لي| لي)?\\s*", "").trim();
+            if (value.isEmpty()) { report("شنو النص اللي تريد أكتبه؟"); return true; }
+            command = "TYPE:" + value;
+        }
+        if (command == null) return false;
+        Intent action = new Intent(TouchControlService.ACTION_CONTROL).setPackage(getPackageName());
+        action.putExtra(TouchControlService.EXTRA_COMMAND, command);
+        sendBroadcast(action);
+        if ("NEXT_VIDEO".equals(command)) report("أنتقل للمقطع التالي.");
+        else if ("BACK".equals(command)) report("رجعت للخلف.");
+        else if ("OPEN_COMMENTS".equals(command)) report("أحاول أفتح التعليقات.");
+        else report("كتبت النص في خانة الكتابة إذا كانت مفتوحة. ما راح أنشره بدون أمرك.");
+        return true;
+    }
+
     private void askLocalModel(String question) {
         report("جارٍ التفكير محلياً على الهاتف...");
         new Thread(()->{
