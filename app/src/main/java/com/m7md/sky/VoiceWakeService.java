@@ -23,7 +23,7 @@ public class VoiceWakeService extends Service {
     public static final String ACTION_STATUS="com.m7md.sky.VOICE_STATUS", EXTRA_MESSAGE="message";
     private static final String CHANNEL="m7md_voice";
     private static final String MODEL_URL="https://huggingface.co/rhasspy/vosk-models/resolve/main/ar/vosk-model-ar-mgb2-0.4.zip";
-    private static final String WORKER_URL="https://cold-sound-4eb1.karl-jkbs.workers.dev";
+    private static final String LOCAL_LLM_URL="http://127.0.0.1:8080/v1/chat/completions";
     private final Handler handler=new Handler(Looper.getMainLooper());
     private volatile boolean active=false, wakeHandled=false, processingQuestion=false;
     private Model model;
@@ -201,7 +201,7 @@ public class VoiceWakeService extends Service {
             if(recorder==local) recorder=null;
         }
         if(questionMode && active) {
-            if(question!=null) askGemini(question);
+            if(question!=null) askLocalModel(question);
             else {
                 report("ما سمعت السؤال. قل يا الجابري وحاول مرة ثانية.");
                 processingQuestion=false; wakeHandled=false; startListening();
@@ -225,35 +225,49 @@ public class VoiceWakeService extends Service {
         return false;
     }
 
-    private void askGemini(String question) {
-        report("جارٍ إرسال سؤالك إلى المساعد الذكي...");
+    private void askLocalModel(String question) {
+        report("جارٍ التفكير محلياً على الهاتف...");
         new Thread(()->{
             HttpURLConnection c=null;
             try {
-                JSONObject body=new JSONObject(); body.put("message",question);
-                c=(HttpURLConnection)new URL(WORKER_URL).openConnection();
-                c.setRequestMethod("POST"); c.setConnectTimeout(20000); c.setReadTimeout(60000);
+                JSONObject body=new JSONObject();
+                body.put("model","local-model");
+                body.put("temperature",0.7);
+                body.put("max_tokens",400);
+                org.json.JSONArray messages=new org.json.JSONArray();
+                messages.put(new JSONObject().put("role","system")
+                    .put("content","أنت مساعد M7MD SKY. أجب باللغة العربية الواضحة وباختصار، وافهم اللهجة العراقية."));
+                messages.put(new JSONObject().put("role","user").put("content",question));
+                body.put("messages",messages);
+                c=(HttpURLConnection)new URL(LOCAL_LLM_URL).openConnection();
+                c.setRequestMethod("POST"); c.setConnectTimeout(5000); c.setReadTimeout(120000);
                 c.setDoOutput(true); c.setRequestProperty("Content-Type","application/json; charset=utf-8");
                 byte[] payload=body.toString().getBytes(StandardCharsets.UTF_8);
                 try(OutputStream out=c.getOutputStream()){out.write(payload);}
                 int code=c.getResponseCode();
                 InputStream stream=code>=200&&code<300?c.getInputStream():c.getErrorStream();
                 StringBuilder response=new StringBuilder();
-                try(BufferedReader reader=new BufferedReader(new InputStreamReader(stream,StandardCharsets.UTF_8))){
+                if(stream!=null) try(BufferedReader reader=new BufferedReader(new InputStreamReader(stream,StandardCharsets.UTF_8))){
                     String line; while((line=reader.readLine())!=null) response.append(line);
                 }
+                if(code<200||code>=300) throw new IOException("خطأ الخادم المحلي ("+code+"): "+response);
                 JSONObject result=new JSONObject(response.toString());
-                if(code<200||code>=300) throw new IOException(result.optString("error","تعذر الاتصال بالمساعد"));
-                String answer=result.optString("answer","ما حصلت جواب.");
+                String answer=result.getJSONArray("choices").getJSONObject(0)
+                    .getJSONObject("message").optString("content","ما حصلت جواب.");
+                answer=answer.trim();
+                if(answer.isEmpty()) answer="ما حصلت جواب.";
                 report(answer);
                 if(ttsReady) tts.speak(answer,TextToSpeech.QUEUE_FLUSH,null,"ai_answer");
                 else handler.postDelayed(()->{processingQuestion=false;wakeHandled=false;startListening();},5000);
             } catch(Exception e) {
-                report("تعذر الحصول على جواب: "+e.getMessage());
-                if(ttsReady) tts.speak("صار خطأ بالاتصال. حاول مرة ثانية.",TextToSpeech.QUEUE_FLUSH,null,"ai_answer");
+                String message=e instanceof java.net.ConnectException || e instanceof java.net.SocketException
+                    ? "تعذر الاتصال بالمحرك المحلي. تأكد أن llama-server يعمل في Termux على المنفذ 8080."
+                    : "تعذر الحصول على جواب محلي: "+e.getMessage();
+                report(message);
+                if(ttsReady) tts.speak(message,TextToSpeech.QUEUE_FLUSH,null,"ai_answer");
                 else handler.postDelayed(()->{processingQuestion=false;wakeHandled=false;startListening();},3000);
             } finally { if(c!=null)c.disconnect(); }
-        },"GeminiRequest").start();
+        },"LocalAIRequest").start();
     }
 
     private void report(String message) {
