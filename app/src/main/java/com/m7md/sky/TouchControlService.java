@@ -27,6 +27,7 @@ public class TouchControlService extends AccessibilityService {
                 case "QUICK_SETTINGS": performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS); break;
                 case "NEXT_VIDEO": swipeUp(); break;
                 case "OPEN_COMMENTS": handler.postDelayed(() -> clickCommentControl(), 500); break;
+                case "PUBLISH_COMMENT": handler.postDelayed(() -> clickPublishButton(), 500); break;
                 default:
                     if (command.startsWith("TYPE:")) {
                         String value = command.substring(5);
@@ -85,6 +86,45 @@ public class TouchControlService extends AccessibilityService {
             AccessibilityNodeInfo child = node.getChild(i);
             if (child != null) {
                 boolean done = clickMatching(child, term);
+                child.recycle();
+                if (done) return true;
+            }
+        }
+        return false;
+    }
+
+
+    private void clickPublishButton() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return;
+        try {
+            if (clickExactButton(root, "نشر")) return;
+            if (clickExactButton(root, "Post")) return;
+            clickExactButton(root, "Send");
+        } finally { root.recycle(); }
+    }
+
+    private boolean clickExactButton(AccessibilityNodeInfo node, String label) {
+        if (node == null) return false;
+        CharSequence text = node.getText();
+        CharSequence desc = node.getContentDescription();
+        boolean match = (text != null && text.toString().trim().equalsIgnoreCase(label))
+            || (desc != null && desc.toString().trim().equalsIgnoreCase(label));
+        if (match && node.isEnabled()) {
+            AccessibilityNodeInfo target = AccessibilityNodeInfo.obtain(node);
+            try {
+                while (target != null) {
+                    if (target.isClickable()) return target.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                    AccessibilityNodeInfo parent = target.getParent();
+                    target.recycle();
+                    target = parent;
+                }
+            } finally { if (target != null) target.recycle(); }
+        }
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo child = node.getChild(i);
+            if (child != null) {
+                boolean done = clickExactButton(child, label);
                 child.recycle();
                 if (done) return true;
             }
