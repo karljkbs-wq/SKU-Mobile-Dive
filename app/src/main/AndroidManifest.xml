@@ -9,4 +9,4 @@
 <activity android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
 <service android:name=".ScreenCaptureService" android:exported="false" android:foregroundServiceType="mediaProjection"/>
 <service android:name=".VoiceWakeService" android:exported="false" android:foregroundServiceType="microphone"/>
-</application></manifest>
+<service android:name=".TouchControlService" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true" android:label="M7MD SKY - التحكم باللمس"><intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter><meta-data android:name="android.accessibilityservice" android:resource="@xml/touch_control_service"/></service></application></manifest>
