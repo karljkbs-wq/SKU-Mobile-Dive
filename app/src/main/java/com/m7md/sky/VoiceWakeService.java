@@ -73,7 +73,7 @@ public class VoiceWakeService extends Service {
                 modelDir=findModel(base);
             }
             if(modelDir==null) throw new IOException("ملفات النموذج غير مكتملة");
-            LibVosk.setLogLevel(LogLevel.WARNINGS);
+            LibVosk.setLogLevel(LogLevel.INFO);
             model=new Model(modelDir.getAbsolutePath());
             if(active) {
                 report("النموذج العربي جاهز — الاستماع المحلي يعمل. قل: يا الجابري");
