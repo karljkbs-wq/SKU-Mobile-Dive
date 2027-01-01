@@ -79,13 +79,13 @@ public class ScreenCaptureService extends Service {
 
     private void saveFrame() {
         if (capturing || reader == null) return;
-        long now = SystemClock.elapsedRealtime();
-        if (now - lastFrameMs < 1000) return;
         Image image = null;
         capturing = true;
         try {
             image = reader.acquireLatestImage();
             if (image == null) return;
+            long now = SystemClock.elapsedRealtime();
+            if (now - lastFrameMs < 1000) return;
             Image.Plane plane = image.getPlanes()[0];
             ByteBuffer buffer = plane.getBuffer();
             int pixelStride = plane.getPixelStride(), rowStride = plane.getRowStride();
