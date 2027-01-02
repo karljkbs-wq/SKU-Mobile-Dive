@@ -35,8 +35,11 @@ public class VoiceWakeService extends Service {
     private final Runnable resumeAfterAnswer=()->{
         if(active){
             processingQuestion=false;
-            wakeHandled=false;
-            startListening();
+            wakeHandled=true;
+            // Keep the conversation open after the first wake word.
+            // If no follow-up question is spoken, the question listener
+            // times out and returns to wake-word listening.
+            startQuestionListening();
         }
     };
 
