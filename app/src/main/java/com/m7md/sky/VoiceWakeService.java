@@ -101,7 +101,7 @@ public class VoiceWakeService extends Service {
             LibVosk.setLogLevel(LogLevel.WARNINGS);
             model=new Model(modelDir.getAbsolutePath());
             if(active) {
-                report("النموذج العربي جاهز — قل: يا الجابري");
+                report("النموذج العربي جاهز — قل: سكاي");
                 startListening();
             }
         } catch(Exception e) {
@@ -212,7 +212,7 @@ public class VoiceWakeService extends Service {
         if(questionMode && active) {
             if(question!=null) askLocalModel(question);
             else {
-                report("ما سمعت السؤال. قل يا الجابري وحاول مرة ثانية.");
+                report("ما سمعت السؤال. قل سكاي وحاول مرة ثانية.");
                 processingQuestion=false; wakeHandled=false; startListening();
             }
         }
@@ -223,7 +223,7 @@ public class VoiceWakeService extends Service {
             JSONObject obj=new JSONObject(json);
             String text=obj.optString("text",obj.optString("partial",""));
             String normalized=text.replaceAll("[\\p{Punct}\\s\\p{M}]","");
-            if(normalized.contains("الجابري")||normalized.contains("جابري")||normalized.contains("ياجابر")) {
+            if(normalized.contains("سكاي")||normalized.contains("سكاى")) {
                 wakeHandled=true;
                 report("نعم، تفضل. أسمعك.");
                 if(ttsReady) tts.speak("نعم، تفضل. أسمعك.",TextToSpeech.QUEUE_FLUSH,null,"wake_prompt");
