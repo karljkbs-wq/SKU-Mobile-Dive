@@ -84,7 +84,6 @@ public class VoiceWakeService extends Service {
         if(intent!=null&&ACTION_PROCESS_TEXT.equals(intent.getAction())) {
             String spoken=intent.getStringExtra(EXTRA_TEXT);
             if(spoken!=null&&!spoken.trim().isEmpty()) {
-                if(!active) active=true;
                 processRecognizedText(spoken.trim());
             }
             return START_NOT_STICKY;
