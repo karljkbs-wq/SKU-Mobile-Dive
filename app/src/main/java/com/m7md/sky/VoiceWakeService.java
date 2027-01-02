@@ -31,6 +31,13 @@ public class VoiceWakeService extends Service {
     private boolean ttsReady=false;
     private Thread worker;
     private AudioRecord recorder;
+    private final Runnable resumeAfterAnswer=()->{
+        if(active){
+            processingQuestion=false;
+            wakeHandled=false;
+            startListening();
+        }
+    };
 
     @Override public void onCreate() {
         super.onCreate();
@@ -54,15 +61,17 @@ public class VoiceWakeService extends Service {
                     @Override public void onStart(String id) {}
                     @Override public void onDone(String id) {
                         if("wake_prompt".equals(id)) handler.postDelayed(()->startQuestionListening(),300);
-                        else if("ai_answer".equals(id)) handler.postDelayed(()->{
-                            processingQuestion=false; wakeHandled=false; startListening();
-                        },400);
+                        else if("ai_answer".equals(id)) {
+                            handler.removeCallbacks(resumeAfterAnswer);
+                            handler.postDelayed(resumeAfterAnswer,500);
+                        }
                     }
                     @Override public void onError(String id) {
                         if("wake_prompt".equals(id)) handler.post(()->startQuestionListening());
-                        else if("ai_answer".equals(id)) handler.post(()->{
-                            processingQuestion=false; wakeHandled=false; startListening();
-                        });
+                        else if("ai_answer".equals(id)) {
+                            handler.removeCallbacks(resumeAfterAnswer);
+                            handler.post(resumeAfterAnswer);
+                        }
                     }
                 });
             }
@@ -298,15 +307,21 @@ public class VoiceWakeService extends Service {
                 answer=answer.trim();
                 if(answer.isEmpty()) answer="ما حصلت جواب.";
                 report(answer);
-                if(ttsReady) tts.speak(answer,TextToSpeech.QUEUE_FLUSH,null,"ai_answer");
-                else handler.postDelayed(()->{processingQuestion=false;wakeHandled=false;startListening();},5000);
+                if(ttsReady) {
+                    int speakResult=tts.speak(answer,TextToSpeech.QUEUE_FLUSH,null,"ai_answer");
+                    if(speakResult==TextToSpeech.ERROR) handler.postDelayed(resumeAfterAnswer,1000);
+                    else handler.postDelayed(resumeAfterAnswer,30000);
+                } else handler.postDelayed(resumeAfterAnswer,5000);
             } catch(Exception e) {
                 String message=e instanceof java.net.ConnectException || e instanceof java.net.SocketException
                     ? "تعذر الاتصال بالمحرك المحلي. تأكد أن llama-server يعمل في Termux على المنفذ 8081."
                     : "تعذر الحصول على جواب محلي: "+e.getMessage();
                 report(message);
-                if(ttsReady) tts.speak(message,TextToSpeech.QUEUE_FLUSH,null,"ai_answer");
-                else handler.postDelayed(()->{processingQuestion=false;wakeHandled=false;startListening();},3000);
+                if(ttsReady) {
+                    int speakResult=tts.speak(message,TextToSpeech.QUEUE_FLUSH,null,"ai_answer");
+                    if(speakResult==TextToSpeech.ERROR) handler.postDelayed(resumeAfterAnswer,1000);
+                    else handler.postDelayed(resumeAfterAnswer,30000);
+                } else handler.postDelayed(resumeAfterAnswer,3000);
             } finally { if(c!=null)c.disconnect(); }
         },"LocalAIRequest").start();
     }
