@@ -21,6 +21,7 @@ import java.util.zip.ZipInputStream;
 
 public class VoiceWakeService extends Service {
     public static final String ACTION_STATUS="com.m7md.sky.VOICE_STATUS", EXTRA_MESSAGE="message";
+    public static final String ACTION_PROCESS_TEXT="com.m7md.sky.PROCESS_TEXT", EXTRA_TEXT="recognized_text";
     private static final String CHANNEL="m7md_voice";
     private static final String MODEL_URL="https://huggingface.co/rhasspy/vosk-models/resolve/main/ar/vosk-model-ar-mgb2-0.4.zip";
     private static final String LOCAL_LLM_URL="http://127.0.0.1:8081/v1/chat/completions";
@@ -80,6 +81,14 @@ public class VoiceWakeService extends Service {
 
     @Override public int onStartCommand(Intent intent,int flags,int startId) {
         if(intent!=null&&"STOP".equals(intent.getAction())) { stopSelf(); return START_NOT_STICKY; }
+        if(intent!=null&&ACTION_PROCESS_TEXT.equals(intent.getAction())) {
+            String spoken=intent.getStringExtra(EXTRA_TEXT);
+            if(spoken!=null&&!spoken.trim().isEmpty()) {
+                if(!active) active=true;
+                processRecognizedText(spoken.trim());
+            }
+            return START_NOT_STICKY;
+        }
         if(active) return START_NOT_STICKY;
         active=true;
         new Thread(this::prepareModel,"VoskModelSetup").start();
@@ -239,9 +248,9 @@ public class VoiceWakeService extends Service {
         String compact = q.replaceAll("[\\p{Punct}\\s\\p{M}]", "");
         String command = null;
 
-        if (compact.contains("افتحتيكتوك") || compact.contains("شغّلتيكتوك") || compact.contains("شغليتيكتوك")) {
+        if ((compact.contains("تيكتوك") || compact.contains("تيك توك")) && (compact.contains("افتح") || compact.contains("شغل") || compact.contains("روح"))) {
             return launchApp("com.zhiliaoapp.musically", "com.zhiliaoapp.musically.go", "تيك توك");
-        } else if (compact.contains("افتحيوتيوب") || compact.contains("شغليوتيوب")) {
+        } else if (compact.contains("يوتيوب") && (compact.contains("افتح") || compact.contains("شغل") || compact.contains("روح"))) {
             return launchApp("com.google.android.youtube", null, "يوتيوب");
         } else if (compact.contains("افتحالكاميرا") || compact.contains("شغلالكاميرا")) {
             Intent camera = new Intent("android.media.action.IMAGE_CAPTURE");
@@ -310,6 +319,14 @@ public class VoiceWakeService extends Service {
         if (direction == AudioManager.ADJUST_RAISE) report("رفعت الصوت.");
         else if (direction == AudioManager.ADJUST_LOWER) report("خفضت الصوت.");
         else report("كتمت صوت الوسائط.");
+    }
+
+    private void processRecognizedText(String text) {
+        if(handlePhoneCommand(text)) {
+            if(active) handler.postDelayed(()->startListening(),700);
+        } else {
+            askLocalModel(text);
+        }
     }
 
     private void askLocalModel(String question) {
