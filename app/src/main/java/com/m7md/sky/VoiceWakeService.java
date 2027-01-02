@@ -238,13 +238,32 @@ public class VoiceWakeService extends Service {
         String q = question == null ? "" : question.trim().toLowerCase(new Locale("ar"));
         String compact = q.replaceAll("[\\p{Punct}\\s\\p{M}]", "");
         String command = null;
+
         if (compact.contains("افتحتيكتوك") || compact.contains("شغّلتيكتوك") || compact.contains("شغليتيكتوك")) {
-            Intent launch = getPackageManager().getLaunchIntentForPackage("com.zhiliaoapp.musically");
-            if (launch == null) launch = getPackageManager().getLaunchIntentForPackage("com.zhiliaoapp.musically.go");
-            if (launch != null) { launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(launch); report("فتحت تيك توك."); }
-            else report("ما لكيت تطبيق تيك توك مثبت بهذا الجهاز.");
+            return launchApp("com.zhiliaoapp.musically", "com.zhiliaoapp.musically.go", "تيك توك");
+        } else if (compact.contains("افتحيوتيوب") || compact.contains("شغليوتيوب")) {
+            return launchApp("com.google.android.youtube", null, "يوتيوب");
+        } else if (compact.contains("افتحالكاميرا") || compact.contains("شغلالكاميرا")) {
+            Intent camera = new Intent("android.media.action.IMAGE_CAPTURE");
+            camera.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try { startActivity(camera); report("فتحت الكاميرا."); }
+            catch (Exception e) { report("ما كدرت أفتح الكاميرا."); }
             return true;
-        } else if (compact.contains("سكيب") || compact.contains("المقطعالتالي") || compact.contains("الفيديوالتالي")) {
+        } else if (compact.contains("ارفعالصوت") || compact.contains("عليالصوت") || compact.contains("زيدالصوت")) {
+            adjustVolume(AudioManager.ADJUST_RAISE); return true;
+        } else if (compact.contains("اخفضالصوت") || compact.contains("وطيالصوت") || compact.contains("نقصالصوت")) {
+            adjustVolume(AudioManager.ADJUST_LOWER); return true;
+        } else if (compact.contains("اكتمالصوت") || compact.contains("اسكتالصوت")) {
+            adjustVolume(AudioManager.ADJUST_MUTE); return true;
+        } else if (compact.contains("افتحالرئيسية") || compact.equals("للرئيسية") || compact.equals("هوم")) {
+            command = "HOME";
+        } else if (compact.contains("التطبيقاتالاخيرة") || compact.contains("افتحالتطبيقات")) {
+            command = "RECENTS";
+        } else if (compact.contains("افتحالاشعارات")) {
+            command = "NOTIFICATIONS";
+        } else if (compact.contains("الاعداداتالسريعة")) {
+            command = "QUICK_SETTINGS";
+        } else if (compact.contains("سكيب") || compact.contains("المقطعالتالي") || compact.contains("الفيديوالتالي") || compact.contains("التالي")) {
             command = "NEXT_VIDEO";
         } else if (compact.equals("ارجع") || compact.contains("رجوع") || compact.contains("ارجعللخلف")) {
             command = "BACK";
@@ -263,10 +282,34 @@ public class VoiceWakeService extends Service {
         sendBroadcast(action);
         if ("NEXT_VIDEO".equals(command)) report("أنتقل للمقطع التالي.");
         else if ("BACK".equals(command)) report("رجعت للخلف.");
+        else if ("HOME".equals(command)) report("رجعت للشاشة الرئيسية.");
+        else if ("RECENTS".equals(command)) report("فتحت التطبيقات الأخيرة.");
+        else if ("NOTIFICATIONS".equals(command)) report("فتحت الإشعارات.");
+        else if ("QUICK_SETTINGS".equals(command)) report("فتحت الإعدادات السريعة.");
         else if ("OPEN_COMMENTS".equals(command)) report("أحاول أفتح التعليقات.");
         else if ("PUBLISH_COMMENT".equals(command)) report("أحاول نشر التعليق الموجود في خانة التعليق.");
         else report("كتبت النص في خانة الكتابة إذا كانت مفتوحة. ما راح أنشره بدون أمرك.");
         return true;
+    }
+
+    private boolean launchApp(String packageName, String fallbackPackage, String appName) {
+        Intent launch = getPackageManager().getLaunchIntentForPackage(packageName);
+        if (launch == null && fallbackPackage != null)
+            launch = getPackageManager().getLaunchIntentForPackage(fallbackPackage);
+        if (launch == null) { report("ما لكيت تطبيق " + appName + " مثبت."); return true; }
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { startActivity(launch); report("فتحت " + appName + "."); }
+        catch (Exception e) { report("ما كدرت أفتح " + appName + "."); }
+        return true;
+    }
+
+    private void adjustVolume(int direction) {
+        AudioManager audio = (AudioManager)getSystemService(AUDIO_SERVICE);
+        if (audio == null) { report("التحكم بالصوت غير متاح."); return; }
+        audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI);
+        if (direction == AudioManager.ADJUST_RAISE) report("رفعت الصوت.");
+        else if (direction == AudioManager.ADJUST_LOWER) report("خفضت الصوت.");
+        else report("كتمت صوت الوسائط.");
     }
 
     private void askLocalModel(String question) {
