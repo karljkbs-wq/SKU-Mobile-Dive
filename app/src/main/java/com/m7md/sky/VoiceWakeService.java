@@ -274,7 +274,9 @@ public class VoiceWakeService extends Service {
             command = "NOTIFICATIONS";
         } else if (compact.contains("الاعداداتالسريعة")) {
             command = "QUICK_SETTINGS";
-        } else if (compact.contains("سكيب") || compact.contains("المقطعالتالي") || compact.contains("الفيديوالتالي") || compact.contains("التالي")) {
+        } else if (compact.contains("وقفالفيديو") || compact.contains("وقفالمقطع") || compact.contains("ايقافالفيديو") || compact.contains("شغلالفيديو") || compact.contains("كملالفيديو") || compact.contains("استمر")) {
+            command = "MEDIA_PLAY_PAUSE";
+        } else if (compact.contains("سكيب") || compact.contains("المقطعالتالي") || compact.contains("الفيديوالتالي") || compact.equals("التالي")) {
             command = "NEXT_VIDEO";
         } else if (compact.equals("ارجع") || compact.contains("رجوع") || compact.contains("ارجعللخلف")) {
             command = "BACK";
