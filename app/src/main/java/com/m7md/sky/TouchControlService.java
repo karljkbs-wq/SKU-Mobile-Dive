@@ -26,6 +26,7 @@ public class TouchControlService extends AccessibilityService {
                 case "NOTIFICATIONS": performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS); break;
                 case "QUICK_SETTINGS": performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS); break;
                 case "NEXT_VIDEO": swipeUp(); break;
+                case "MEDIA_PLAY_PAUSE": toggleMediaPlayback(); break;
                 case "OPEN_COMMENTS": handler.postDelayed(() -> clickCommentControl(), 500); break;
                 case "PUBLISH_COMMENT": handler.postDelayed(() -> clickPublishButton(), 500); break;
                 default:
@@ -43,6 +44,16 @@ public class TouchControlService extends AccessibilityService {
         IntentFilter filter = new IntentFilter(ACTION_CONTROL);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(commands, filter, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(commands, filter);
+    }
+
+    private void toggleMediaPlayback() {
+        android.media.AudioManager audio = (android.media.AudioManager)getSystemService(AUDIO_SERVICE);
+        if (audio == null) return;
+        long now = android.os.SystemClock.uptimeMillis();
+        android.view.KeyEvent down = new android.view.KeyEvent(now, now, android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 0);
+        android.view.KeyEvent up = new android.view.KeyEvent(now, now, android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 0);
+        audio.dispatchMediaKeyEvent(down);
+        audio.dispatchMediaKeyEvent(up);
     }
 
     private void swipeUp() {
@@ -99,8 +110,7 @@ public class TouchControlService extends AccessibilityService {
         if (root == null) return;
         try {
             if (clickExactButton(root, "نشر")) return;
-            if (clickExactButton(root, "Post")) return;
-            clickExactButton(root, "Send");
+            clickExactButton(root, "Post");
         } finally { root.recycle(); }
     }
 
