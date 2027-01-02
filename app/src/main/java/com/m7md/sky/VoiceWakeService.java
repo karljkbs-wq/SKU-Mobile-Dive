@@ -23,7 +23,7 @@ public class VoiceWakeService extends Service {
     public static final String ACTION_STATUS="com.m7md.sky.VOICE_STATUS", EXTRA_MESSAGE="message";
     private static final String CHANNEL="m7md_voice";
     private static final String MODEL_URL="https://huggingface.co/rhasspy/vosk-models/resolve/main/ar/vosk-model-ar-mgb2-0.4.zip";
-    private static final String LOCAL_LLM_URL="http://127.0.0.1:8080/v1/chat/completions";
+    private static final String LOCAL_LLM_URL="http://127.0.0.1:8081/v1/chat/completions";
     private final Handler handler=new Handler(Looper.getMainLooper());
     private volatile boolean active=false, wakeHandled=false, processingQuestion=false;
     private Model model;
@@ -261,6 +261,12 @@ public class VoiceWakeService extends Service {
     }
 
     private void askLocalModel(String question) {
+        if (handlePhoneCommand(question)) {
+            processingQuestion=false;
+            wakeHandled=false;
+            handler.postDelayed(() -> startListening(), 700);
+            return;
+        }
         report("جارٍ التفكير محلياً على الهاتف...");
         new Thread(()->{
             HttpURLConnection c=null;
@@ -271,7 +277,7 @@ public class VoiceWakeService extends Service {
                 body.put("max_tokens",400);
                 org.json.JSONArray messages=new org.json.JSONArray();
                 messages.put(new JSONObject().put("role","system")
-                    .put("content","أنت مساعد M7MD SKY. أجب باللغة العربية الواضحة وباختصار، وافهم اللهجة العراقية."));
+                    .put("content","أنت M7MD SKY، مساعد صوتي عراقي من البصرة. اسمك M7MD SKY وليس اسم المستخدم. خاطب المستخدم باحترام. تكلم بالعربية العراقية البصرية الطبيعية، وتجنب اللهجات الأخرى. اجعل إجاباتك مختصرة وواضحة، ولا تخترع معلومات."));
                 messages.put(new JSONObject().put("role","user").put("content",question));
                 body.put("messages",messages);
                 c=(HttpURLConnection)new URL(LOCAL_LLM_URL).openConnection();
@@ -296,7 +302,7 @@ public class VoiceWakeService extends Service {
                 else handler.postDelayed(()->{processingQuestion=false;wakeHandled=false;startListening();},5000);
             } catch(Exception e) {
                 String message=e instanceof java.net.ConnectException || e instanceof java.net.SocketException
-                    ? "تعذر الاتصال بالمحرك المحلي. تأكد أن llama-server يعمل في Termux على المنفذ 8080."
+                    ? "تعذر الاتصال بالمحرك المحلي. تأكد أن llama-server يعمل في Termux على المنفذ 8081."
                     : "تعذر الحصول على جواب محلي: "+e.getMessage();
                 report(message);
                 if(ttsReady) tts.speak(message,TextToSpeech.QUEUE_FLUSH,null,"ai_answer");
