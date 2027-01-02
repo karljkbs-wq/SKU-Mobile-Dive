@@ -198,7 +198,7 @@ public class VoiceWakeService extends Service {
             if(local.getState()!=AudioRecord.STATE_INITIALIZED) throw new IOException("تعذر تشغيل المايكروفون");
             recorder=local; local.startRecording();
             short[] audio=new short[size/2];
-            long deadline=SystemClock.elapsedRealtime()+(questionMode?20000:Long.MAX_VALUE/4);
+            long deadline=SystemClock.elapsedRealtime()+(questionMode?60000:Long.MAX_VALUE/4);
             while(active && SystemClock.elapsedRealtime()<deadline) {
                 int count=local.read(audio,0,audio.length);
                 if(count<=0) continue;
